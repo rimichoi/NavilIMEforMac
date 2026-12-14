@@ -221,11 +221,15 @@ open class NavilIMEInputController: IMKInputController {
         if (preediting.isEmpty == false) || (backspace == true) {
             // 백스페이스로 글자를 지울 때, preddition.count == 0 인 상태가 되는데
             // 이 때 명시적으로 length = 0 인 NSRange를 setMarkedText()에 주어야만 자연스럽게 처리된다.
-            // NSRange.length는 UTF-16 단위. NFD로 분해된 한글은 grapheme count와 다르므로 NSString.length를 쓴다.
-            let sr = NSRange(location: 0, length: (preediting as NSString).length)
+            // NSRange는 UTF-16 단위. NFD로 분해된 한글은 grapheme count와 다르므로 NSString.length를 쓴다.
+            // 커서를 조합 글자 끝에 둔다. 전체 선택이면 ProseMirror(tiptap)가 확정 뒤에도 그 범위를 들고 있어 다음 삽입이 글자를 덮어쓴다.
+            // 일반 String을 넘기면 IMK가 속성 문자열로 바꾸며 selectionRange를 전체 선택으로 덮어쓰므로 속성 문자열로 넘긴다.
+            let sr = NSRange(location: (preediting as NSString).length, length: 0)
             let rr = NSRange(location: NSNotFound, length: NSNotFound)
             PrintLog.shared.Log(log: "RR: \(rr) SR: \(sr) on \(String(describing: disp.bundleIdentifier()))")
-            disp.setMarkedText(preediting, selectionRange: sr, replacementRange: rr)
+            let marked = NSAttributedString(string: preediting, attributes: [
+                .underlineStyle: NSUnderlineStyle.single.rawValue, .markedClauseSegment: 0])
+            disp.setMarkedText(marked, selectionRange: sr, replacementRange: rr)
             
             PrintLog.shared.Log(log: "\(build_count) Predit: \(preediting)")
         }
